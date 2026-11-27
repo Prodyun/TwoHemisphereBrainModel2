@@ -119,3 +119,15 @@ def test_practice_lowers_the_floor_only_when_switched_on():
     old, new = run(0.0), run(0.01)
     assert old == pytest.approx([0.4, 0.4])          # old rule: both stop at the floor (0.5 x 0.8)
     assert new[0] < 0.1 and new[1] == pytest.approx(0.4)   # only the practised area goes below it
+
+
+def test_extra_hours_can_use_their_own_mode():
+    s = Schedule({"start_day": 7, "days_per_week": 5, "session_steps": 2,
+                  "extra": {"start_day": 14, "end_day": 56, "session_steps": 1, "mode": "imagery"}}, 24, 0)
+    day = 15                                       # a weekday inside the window
+    start = s.session_start(day)
+    t = [day * 24 + start + k for k in range(3)]
+    assert [s.kind(x) for x in t] == [1, 1, 1]
+    assert [s.extra_mode_at(x) for x in t] == [None, None, "imagery"]   # the 3rd hour is the added imagery
+    with pytest.raises(ValueError):
+        Schedule({"start_day": 7, "extra": {"start_day": 14, "session_steps": 1, "mode": "swim"}}, 24, 0)

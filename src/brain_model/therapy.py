@@ -107,9 +107,14 @@ class Schedule:
         self.sleep_steps = cfg.get("sleep_replay", {}).get("steps", 2)
         # Optional EXTRA practice on top of the usual sessions (e.g. CPASS: 20 extra hours at 2-3 months):
         # {start_day, end_day, session_steps} adds that many practice hours on each practice day in the window.
+        # Optional `mode` (a main mode, e.g. imagery): the extra hours use that mode instead of the usual ones
+        # (e.g. mental practice ADDED to usual therapy, as in the trials of the Cochrane review, Barclay 2020).
         extra = cfg.get("extra") or {}
         self.extra_start, self.extra_end = extra.get("start_day"), extra.get("end_day")
         self.extra_steps = int(extra.get("session_steps", 0)) if extra else 0
+        self.extra_mode = extra.get("mode") if extra else None
+        if self.extra_mode is not None and self.extra_mode not in MAIN_MODES:
+            raise ValueError(f"therapy.extra.mode must be one of {MAIN_MODES}")
         if not 0 < self.session_steps + self.extra_steps < steps_per_day - self.sleep_steps:
             raise ValueError("therapy.session_steps must leave room in the day for the sleep steps")
         # Each day's session starts at a different hour (as in real life). The hours come from a fixed
@@ -137,9 +142,22 @@ class Schedule:
             return False
         return self._weekday_ok(day)
 
+    def usual_steps_today(self, day: int) -> int:
+        usual = self.start_day <= day and (self.end_day is None or day < self.end_day) and self._weekday_ok(day)
+        return self.session_steps if usual else 0
+
     def steps_today(self, day: int) -> int:
         usual = self.start_day <= day and (self.end_day is None or day < self.end_day)
         return (self.session_steps if usual else 0) + (self.extra_steps if self.in_extra(day) else 0)
+
+    def extra_mode_at(self, t: int) -> str | None:
+        """The extra hours' own mode, if this practice step is one of them."""
+        if self.extra_mode is None:
+            return None
+        day = int(np.floor(self.day(t)))
+        if self.in_extra(day) and self.step_in_session(t) >= self.usual_steps_today(day):
+            return self.extra_mode
+        return None
 
     def session_start(self, day: int) -> int:
         while len(self._starts) <= day:  # drawn in day order, so the hours never depend on the query order
@@ -235,9 +253,10 @@ class Therapy:
             scale = np.zeros(n)
             scale[self.regions] = self.sleep_strength
             return PracticeStep(self.strength * scale * pattern, scale, 1.0, 2, 0.0, 0.0, self._session_reps, pattern)
-        if kind != 1 or not self.mains:
+        extra_mode = self.schedule.extra_mode_at(t) if kind == 1 else None
+        if kind != 1 or not (self.mains or extra_mode):
             return PracticeStep(zero, zero, 1.0, 0, 0.0, 0.0, self._session_reps)
-        main = self.mains[self.schedule.step_in_session(t) % len(self.mains)]  # mixed modes take turns
+        main = extra_mode or self.mains[self.schedule.step_in_session(t) % len(self.mains)]  # mixed modes take turns
         scale = self._scale(main)
         inp = self.strength * scale * pattern
         boost = 1.0

@@ -186,6 +186,75 @@ def fit_healing(pts, targets, workers, quick, no_fine=False):
     return {"f0": f0, "coarse": coarse[:10], "fine": fine[:10], "best": best, "extra": extra}
 
 
+# ---------------------------------------------------------------- IMAGERY
+
+def _end(w, day):
+    w = np.asarray(w)
+    end = min(int(day / 7), len(w) - 1)
+    return float(np.mean(w[max(0, end - 1):end + 1]))
+
+
+def fit_imagery(pts, targets, workers, quick):
+    """Fit the imagery input strength to the Cochrane mental-practice effect (Barclay 2020).
+
+    The Hardwick 2018 pattern is kept (primary motor/touch areas get 0.35/0.75 of the other areas); one
+    level `a` (input in the non-primary job areas) is fitted so that ADDING imagery hours to usual practice
+    gives the review's standardised mean difference: SMD = mean(extra - usual) / SD(usual) across the
+    virtual cohort. Each arm is compared with a copy of itself with healing switched off, so the extra
+    hours' own timetable effect cancels and only the healing they cause is counted."""
+    cm = targets["healing"]["cochrane_mental_practice_2020"]
+    ex = cm["extra"]
+    ratio = 0.35 / 0.75
+    levels = [0.25, 1.0] if quick else [0.25, 0.5, 0.75, 1.0]
+
+    def arms(c, a):
+        img = {"primary": round(a * ratio, 4), "other": a}
+        added = variant(c, therapy={"imagery": img, "extra": dict(ex, mode="imagery")})
+        instead = variant(c, therapy={"imagery": img, "mode": "imagery"})
+        return {"added": added, "instead": instead}
+
+    jobs = []
+    for i, c in enumerate(pts):
+        jobs += [((i, "usual"), c), ((i, "usual", "ref"), variant(c, recovery={"enabled": False}))]
+        for a in levels:
+            for arm, cfg in arms(c, a).items():
+                jobs += [((i, arm, a), cfg), ((i, arm, a, "ref"), variant(cfg, recovery={"enabled": False}))]
+    t0 = time.time()
+    res = {k: w for k, w, _ in pool_map(_weekly, jobs, workers)}
+    print(f"imagery runs done in {time.time() - t0:.0f}s", flush=True)
+    day = ex["end_day"]
+    usual = np.array([_end(res[(i, "usual")], day) for i in range(len(pts))])
+    healed_u = usual - np.array([_end(res[(i, "usual", "ref")], day) for i in range(len(pts))])
+    sd = float(np.std(usual, ddof=1))
+    sweep = []
+    for a in levels:
+        row = {"imagery_other": a, "imagery_primary": round(a * ratio, 4)}
+        for arm in ("added", "instead"):
+            healed = np.array([_end(res[(i, arm, a)], day) - _end(res[(i, arm, a, "ref")], day)
+                               for i in range(len(pts))])
+            d = healed - healed_u
+            row[f"{arm}_points"] = round(66 * float(np.mean(d)), 2)
+            row[f"{arm}_smd"] = round(float(np.mean(d)) / sd, 3) if sd > 0 else 0.0
+        sweep.append(row)
+        print(row, flush=True)
+    # the level whose "added" SMD matches the review (interpolated between grid levels when it is crossed)
+    xs, ys = [r["imagery_other"] for r in sweep], [r["added_smd"] for r in sweep]
+    target = cm["added_smd"]
+    fitted, reached = None, False
+    for k in range(len(xs) - 1):
+        if (ys[k] - target) * (ys[k + 1] - target) <= 0 and ys[k] != ys[k + 1]:
+            fitted = xs[k] + (target - ys[k]) * (xs[k + 1] - xs[k]) / (ys[k + 1] - ys[k])
+            reached = True
+            break
+    if fitted is None:
+        fitted = xs[int(np.argmin([abs(y - target) for y in ys]))]
+    lo, hi = cm["instead_ci"]
+    best = min(sweep, key=lambda r: abs(r["imagery_other"] - fitted))
+    return {"sweep": sweep, "sd_points": round(66 * sd, 2), "fitted_other": round(fitted, 3),
+            "fitted_primary": round(fitted * ratio, 3), "target_reached": reached,
+            "instead_ok": lo <= best["instead_smd"] <= hi, "target": target, "instead_ci": [lo, hi]}
+
+
 # ---------------------------------------------------------------- BRIDGE
 
 def fit_bridge(base, care, targets, workers, quick, healing=None):
@@ -281,6 +350,22 @@ def report(out, od: Path):
             L.append(f"| {r['floor_fraction']} | {r['spontaneous_per_day']} | {r['use_rate']} | {r['floor_use_rate']} | {r['vdv_mse']} | "
                      f"{r['cpass_gain_share']} | {r['loss']} |")
         L.append("")
+    im = out.get("imagery")
+    if im:
+        L += ["## Imagery (Cochrane mental practice review, Barclay 2020)", "",
+              f"Fitted imagery input: **{im['fitted_other']}** in the planning/parietal job areas and "
+              f"**{im['fitted_primary']}** in the primary motor/touch areas (Hardwick 2018 pattern kept).", "",
+              f"Spread of the outcome across the virtual patients: SD {im['sd_points']} points (x66).", "",
+              "| imagery level | added to usual: points | added: SMD (review 0.59) | instead of usual: points | "
+              "instead: SMD (review 0.34, CI -0.33 to 1.00) |",
+              "|---|---|---|---|---|"]
+        for r in im["sweep"]:
+            L.append(f"| {r['imagery_other']} | {r['added_points']:+.2f} | {r['added_smd']:+.3f} | "
+                     f"{r['instead_points']:+.2f} | {r['instead_smd']:+.3f} |")
+        L += ["", ("The review's effect is reached inside the range tried." if im["target_reached"] else
+                   "The review's effect is NOT reached in the range tried; the closest level is reported."),
+              ("Imagery instead of usual practice falls inside the review's confidence interval." if im["instead_ok"]
+               else "Imagery instead of usual practice falls OUTSIDE the review's confidence interval."), ""]
     br = out.get("bridge")
     if br:
         L += ["## Bridge (Kokinovic & Medini 2018; Murase 2004; NICHE/E-FIT; Di Pino 2014; Rehme 2011)", "",
@@ -303,7 +388,7 @@ def report(out, od: Path):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", choices=["healing", "bridge", "all"], default="all")
+    ap.add_argument("--stage", choices=["healing", "bridge", "imagery", "all"], default="all")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--no-fine", action="store_true", help="skip the fine grid around the best coarse point")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
@@ -319,6 +404,10 @@ def main() -> int:
         pts = cohort(base, care, args.quick)
         print(f"{len(pts)} virtual patients", flush=True)
         out["healing"] = fit_healing(pts, targets, args.workers, args.quick, args.no_fine)
+    if args.stage == "imagery":
+        pts = cohort(base, care, args.quick)
+        print(f"{len(pts)} virtual patients", flush=True)
+        out["imagery"] = fit_imagery(pts, targets, args.workers, args.quick)
     if args.stage in ("bridge", "all"):
         out["bridge"] = fit_bridge(base, care, targets, args.workers, args.quick,
                                    out.get("healing", {}).get("best"))
@@ -329,6 +418,9 @@ def main() -> int:
         fitted["corpus_callosum"] = {"plasticity_rate": out["bridge"]["plasticity_rate"],
                                      "inhibition": out["bridge"]["chosen_inhibition"],
                                      "inhibition_jobs": ["movement"]}
+    if "imagery" in out:
+        fitted["therapy"] = {"imagery": {"primary": out["imagery"]["fitted_primary"],
+                                         "other": out["imagery"]["fitted_other"]}}
     (od / "fitted.yaml").write_text(yaml.safe_dump(fitted, sort_keys=False), encoding="utf-8")
     (od / "results.json").write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
     report(out, od)

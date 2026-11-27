@@ -16,6 +16,18 @@ healing:
     model_assumption: "model function score x 66 is read as FM-UE (the model has no Fugl-Meyer scale)"
   # Dromerick et al. 2021 PNAS 118:e2026676118 (CPASS): 20 extra hours of task practice started at 2-3
   # months gave +6.87 ARAT (of 57) more than standard care; the subacute group started at ARAT 13.4 (Table 2).
+  cochrane_mental_practice_2020:
+    source: "Barclay RE et al. Cochrane Database Syst Rev 2020;CD005950 (abstract, via Europe PMC)"
+    # mental practice ADDED to other treatment vs the other treatment alone, upper-extremity IMPAIRMENT
+    # (Fugl-Meyer-type; the model's function score is read as FM-UE): 15 studies, 397 participants, moderate GRADE
+    added_smd: 0.59
+    added_ci: [0.30, 0.87]
+    added_activity_smd: 0.66      # ARAT-type activity outcome (not the model's measure; reported only)
+    # mental practice INSTEAD of conventional treatment: 3 studies, 50 participants, low GRADE, not significant
+    instead_smd: 0.34
+    instead_ci: [-0.33, 1.00]
+    # dose and timing did not change the effect (subgroup analyses); assumed: 1 extra hour per weekday, days 14-56
+    extra: {start_day: 14, end_day: 56, session_steps: 1}
   cpass_2021:
     source: "Dromerick AW et al. PNAS 2021;118:e2026676118 (abstract; Table 2)"
     extra_hours: 20

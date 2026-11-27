@@ -81,6 +81,20 @@ supports this reading.
   - Setting `bridge.pair.isi_ms` makes the strengthening depend on the gap, relative to the 8 ms
     used in ccPAS (Buch 2011).
   - A negative gap weakens the link: the reverse-order control now follows from the formula.
+- **Imagery strength (Cochrane review, Barclay et al. 2020; 25 trials, 676 patients).**
+  - Review result: mental practice ADDED to usual therapy improved arm impairment by SMD 0.59
+    (95% CI 0.30 to 0.87; 15 trials). Mental practice INSTEAD of usual therapy: SMD 0.34 (CI -0.33 to 1.00;
+    3 small trials, not significant).
+  - Fit (`python scripts/calibrate.py --stage imagery`): the Hardwick 2018 pattern is kept (primary motor
+    areas get less than planning areas). One imagery level is swept from 0.25 to 1.0 of real movement. Imagery is added
+    as 1 extra hour per weekday on days 14-56. SMD = mean difference / SD across 36 virtual patients.
+  - Result: **not reached.** Even at full strength, added imagery gives SMD 0.08 (+0.24 points of 66).
+    At the current setting (0.75 / 0.35) it gives SMD 0.05. Imagery instead of usual practice gives SMD -0.26,
+    which is inside the review's interval.
+  - Why: the same reason CPASS is not matched. The virtual patients heal mostly on their own and end up
+    very alike (SD 3 points of 66; real trials are far more spread out), so any added practice changes little.
+  - The setting stays 0.75 / 0.35 (an assumption based on Hardwick 2018). Raising it to 1.0 would still miss the
+    review and would contradict the imaging evidence that imagery drives the motor areas less than movement.
 - **Mirror Drive gain.** To be fitted to the CCFES trial effect (Knutson 2016) when its number is
   filled in.
 

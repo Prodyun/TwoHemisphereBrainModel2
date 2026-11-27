@@ -33,7 +33,7 @@ the poster.
 | `mode` | physical, imagery, action_observation, bci (mixes allowed), plus sleep_replay, vns | physical | — | — |
 | `start_day`, `days_per_week`, `session_steps` | schedule | 7, 5, 2 h | — | typical rehab |
 | `reps_per_step` | repetitions per practice hour | 150 (300 per session) | 100–300 per session | VNS-REHAB >300 per session (Dawson 2021 Lancet); Lang 2016 |
-| `imagery.primary` / `imagery.other` | imagery input in primary motor/touch areas / other job areas | 0.35 / 0.75 | M1 0.2–0.5, premotor/parietal 0.6–0.9 (assumed; no measured "% of execution") | Hardwick 2018 Neurosci Biobehav Rev |
+| `imagery.primary` / `imagery.other` | imagery input in primary motor/touch areas / other job areas | 0.35 / 0.75 | **assumption**, checked: imagery instead of usual practice matches the Cochrane interval (SMD −0.26 vs −0.33 to 1.00); imagery added to usual practice does NOT reach the Cochrane effect at any strength (SMD 0.08 at most vs 0.59) | Hardwick 2018 Neurosci Biobehav Rev; Barclay 2020 Cochrane CD005950 |
 | `action_observation.*` | the same, for watching a movement | 0.3 / 0.6 | — | Hardwick 2018 |
 | `feedback` | sensory feedback when the limb really moves (or FES moves it) | 0.3 | — | assumption |
 | `bci.threshold` | decoder detects "trying" above this activity | 0.1 | — | — |
