@@ -81,3 +81,19 @@ Two-hemisphere (left/right) brain model, simulated with AI, in Python.
   live explorer (click any area -> AI chance + helpers + why; simulate AI plan vs standard care vs split; Beat the AI)
   are built. Next: live EEG BCI (OpenBCI Ganglion recommended; the owner's NeuroSky is single-channel and unsuitable),
   then the Brain SWAT phases (detect, contain, validation against trials, ATLAS, biomarkers, poster).
+
+## Brain SWAT v2 decisions (2026-12-21)
+- **Research Notebook** (Claude Doc): https://claude.ai/artifact/HZGAJ8BnLs6AYkWbontWdM. Whenever a new topic, decision
+  or result comes up, add it to the right section, plus a dated row in "Results log" or "Ideas and questions".
+  docs/project_requirements.md stays the formal requirements.
+- Thesis narrowed: the other hemisphere helps SOME diseases/areas/patients; the model predicts when, where, how much.
+- Three INDEPENDENT problems: REPAIR, DETECT, CONTAIN. Diseases are sorted into 5 groups (table in the Notebook).
+  CONTAIN uses the other side ("firewall") even when a disease cannot be detected early.
+- Data: open datasets with no access request may be downloaded into `external/` (git-ignored, never edited/committed):
+  ARC ds004884, ds004504, Siena, IXI, ENIGMA summary stats, MNE fsaverage. ATLAS/TUH deferred.
+  New separate AI models may be trained (saved in results/models/); help_model.joblib and results/help_dataset/ stay frozen.
+- Real models (M1 lesion, M1b outcome, M2 EEG health, M3 EEG warning) feed the left/right 360-area simulation;
+  M4 recovery/risk trains on simulated patients.
+- Overnight runs: `scripts/run_night.py` (queue in results/pipeline/queue_night0.json, deadline guard, never cuts a
+  running step), `scripts/fetch_open_data.py`, `scripts/night_power.py`, started by `scripts/start_night_tasks.ps1`.
+  Morning summary: results/morning_report.md.

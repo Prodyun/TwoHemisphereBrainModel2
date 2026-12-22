@@ -27,3 +27,6 @@ Thumbs.db
 # Office lock files
 ~$*
 **/~$*
+
+# Real open datasets downloaded for training/checks (never commit)
+external/
