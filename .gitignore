@@ -23,3 +23,7 @@ Thumbs.db
 
 # Backups written by scripts (e.g. fit_to_fmri.py --apply)
 *.bak
+
+# Office lock files
+~$*
+**/~$*

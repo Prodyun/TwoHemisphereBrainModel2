@@ -12,6 +12,32 @@ own jobs: language and math/sequences on the left; spatial attention, faces and 
 on the right. Both also do vision and movement, each for the opposite side of the body. See
 [docs/architecture.md](docs/architecture.md).
 
+## Brain SWAT at a glance
+
+**Question:** can a model of the two hemispheres, built from real human brain wiring, predict how and when the
+healthier hemisphere helps a damaged one, across stroke, tumour, brain injury, epilepsy, MS, Alzheimer's,
+Parkinson's and ALS, and does a personalised plan beat standard care and a split-brain control?
+
+**Results so far** (model results, not clinical proof; full write-up in
+[docs/project_requirements.md](docs/project_requirements.md) and [docs/calibration.md](docs/calibration.md)):
+
+| Finding | Number | Model version |
+|---|---|---|
+| Real wiring explains real resting fMRI better than shuffled wiring | r = 0.256 vs 0.023 | fMRI fit |
+| Healthy side helps a damaged LEFT hemisphere (connected minus split) | +8.5 points (95% CI 6.8 to 10.1) | earlier settings |
+| ... a damaged RIGHT hemisphere | +3.4 points (2.4 to 4.5) | earlier settings |
+| Help at all 360 start areas: left / right damaged | +8.2 / +3.3 points; hurt at 0 areas | earlier settings |
+| Right-side vision gets WORSE when connected (interference) | -3.8 points at 142/180 areas | earlier settings |
+| AI Help Predictor on areas it never saw | AUC 0.937, R² 0.751 (6,171 simulated patients) | earlier settings |
+| Healing fitted to 412 real patients' recovery curves | misfit 0.004 | calibrated |
+| Connected vs split, 12 strokes | less damage in 12/12; function +0.8 points | calibrated |
+| Trial checks: NICHE/E-FIT, VNS-REHAB, CPASS | agrees / half / does not agree | calibrated |
+
+"Earlier settings" results were made before the 2026-11-27 calibration and still need re-running with it.
+
+**AI assistance:** the code was written with an AI coding assistant (Claude Code, Anthropic). The research
+question, experiment choices, data rules and interpretation are the student's.
+
 ## Project layout
 
 ```text
@@ -23,6 +49,7 @@ TwoHemisphereBrainModel2/
 │   ├── connectivity/         #   corpus_callosum.py: link between hemispheres + plasticity
 │   ├── lesion.py             #   the disorder: spreading, stroke, tumour, or a patient's damage map
 │   ├── recovery.py           #   healing driven by use (practice), with the golden-period window
+│   ├── calibration.py        #   published formulas used to fit guessed settings (docs/calibration.md)
 │   ├── therapy.py            #   practice (physical, imagery, BCI, sleep replay, VNS) + stimulation
 │   ├── patient.py            #   a patient file -> model config; the IDENTIFY problem card
 │   ├── planning.py           #   RECRUIT / DOSE / TIME searches for a personal plan
@@ -133,7 +160,7 @@ adjustable factor is listed in [docs/factors.md](docs/factors.md).
 
 ```powershell
 python scripts/fetch_area_data.py; python scripts/prepare_area_atlas.py   # real data about each area
-python scripts/build_help_dataset.py     # 7,200 simulated patients (~1-3 h, resumable)
+python scripts/build_help_dataset.py     # 7,200 simulated runs (~1-3 h, resumable); 6,171 usable for training
 python scripts/train_help_model.py       # trains and tests the AI -> results/help_model/report.md
 python scripts/explore.py                # live demo: click any area, ask the AI, simulate (add --booth)
 python scripts/patient_viewer.py --patient configs/patients/left_6d_stroke.yaml   # a static demo file

@@ -136,7 +136,17 @@ How healing works (`recovery.py`):
 - *window* is the golden period, from the CPASS trial.
 - *saturation* means more repetitions in one session give diminishing returns (Lang 2016).
 - *boost* comes from paired VNS or contingent BCI feedback.
-- *floor* is permanent damage.
+- *floor* is permanent damage: `floor_fraction` x the worst damage, lowered by practice through
+  `floor_use_rate` (relief += window x floor_use_rate x boost x saturation x use x (1 - relief)), so practice
+  can raise the final level, not only speed healing (added for CPASS; 0 = the old rule).
+- Extra practice on top of usual care (`therapy.extra`: start/end day, hours, optional `mode`) can use its own
+  mode, e.g. imagery added to physical practice (used to compare with the Cochrane mental-practice review).
+
+**Calibration** (`calibration.py`, `scripts/calibrate.py`, `docs/calibration.md`): guessed settings are fitted
+to published formulas and trial numbers (`configs/calibration/targets.yaml`): healing to the van der Vliet 2020
+recovery curves and CPASS, `plasticity_rate` to Kokinovic & Medini 2018, the brake to NICHE / Di Pino / DCM
+patterns, imagery to the Cochrane review (Barclay 2020). Optional formula-based disease engines (tumour
+proliferation-invasion, Epileptor threshold, MS relapse decline, exponential penumbra) are off by default.
 
 Stimulation multiplies an area's excitability, spreads to neighbours as a TMS coil does
 (focality ~12 mm), and raises what the area sends across the callosum (transcallosal facilitation).
@@ -279,6 +289,7 @@ All defaults leave earlier runs unchanged.
 | Damage to the bridge (MS, TBI) | `src/brain_model/connectivity/callosal_injury.py` |
 | Treatment options mapped to devices and trials | `configs/evidence.yaml` |
 | Validation against trials | `scripts/validate_trials.py` |
+| Published formulas; fitting guessed settings | `src/brain_model/calibration.py`, `scripts/calibrate.py`, `configs/calibration/targets.yaml` |
 | Whole brain | `src/brain_model/brain.py` |
 | Experiment and scoring | `src/brain_model/simulation/runner.py` |
 | Resting brain + fitting to fMRI | `src/brain_model/simulation/rest.py`, `fit.py` |
