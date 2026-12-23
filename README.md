@@ -73,6 +73,10 @@ TwoHemisphereBrainModel2/
 
 ## Getting started (Windows / PowerShell)
 
+**On a new laptop:** `powershell -ExecutionPolicy Bypass -File scripts\setup_new_laptop.ps1` does every step below
+in one go. [docs/new_laptop.md](docs/new_laptop.md) explains which data is downloaded, and which is copied privately
+(data is never kept on GitHub).
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1

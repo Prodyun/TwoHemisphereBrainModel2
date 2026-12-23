@@ -48,7 +48,7 @@ def stay_awake(on: bool) -> None:
     if os.name != "nt":
         return
     ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
-    ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
+    ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ((ES_SYSTEM_REQUIRED | 0x00000002) if on else 0))
 
 
 def say(msg: str, log) -> None:

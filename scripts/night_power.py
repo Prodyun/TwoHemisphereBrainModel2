@@ -22,6 +22,7 @@ SETTINGS = {
     ("SUB_SLEEP", "HIBERNATEIDLE"): 0,  # hibernate after: never
     ("SUB_BUTTONS", "LIDACTION"): 0,    # closing the lid: do nothing
     ("SUB_SLEEP", "RTCWAKE"): 1,        # allow wake timers (safety net for the scheduled tasks)
+    ("SUB_VIDEO", "VIDEOIDLE"): 0,      # screen never turns off: on Modern Standby laptops screen-off = sleep
 }
 
 

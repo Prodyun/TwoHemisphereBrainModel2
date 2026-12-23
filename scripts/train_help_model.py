@@ -52,6 +52,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="results/help_dataset/rows.jsonl")
     ap.add_argument("--out", default="results/help_model")
+    ap.add_argument("--save-main", action="store_true",
+                    help="also overwrite data/processed/help_model.joblib (frozen: only with the owner's OK)")
     args = ap.parse_args()
     rows = [json.loads(line) for line in Path(args.data).read_text(encoding="utf-8").splitlines() if line.strip()]
     errors = [r for r in rows if "error" in r]
@@ -61,10 +63,13 @@ def main() -> int:
     feats = area_features()
     print(f"Training on {len(rows)} simulated patients, {len(feats.columns)} area features ...", flush=True)
     bundle = train(rows, feats)
-    MODEL_FILE.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump({k: v for k, v in bundle.items() if k != "oof"}, MODEL_FILE)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    model = {k: v for k, v in bundle.items() if k != "oof"}
+    joblib.dump(model, out / "model.joblib")
+    if args.save_main:
+        MODEL_FILE.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(model, MODEL_FILE)
     m = bundle["metrics"]
     oof = bundle["oof"]
 
@@ -111,7 +116,7 @@ def main() -> int:
     (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (out / "chance_by_area.json").write_text(json.dumps(chance, indent=0), encoding="utf-8")
     print("\n".join(lines[2:9]))
-    print(f"Saved {MODEL_FILE} and {out}")
+    print(f"Saved {out / 'model.joblib'}" + (f" and {MODEL_FILE}" if args.save_main else ""))
     return 0
 
 

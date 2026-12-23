@@ -39,7 +39,7 @@ S3 = "https://s3.amazonaws.com/openneuro.org"
 
 def stay_awake(on: bool) -> None:
     if os.name == "nt":
-        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | (0x00000001 if on else 0))
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | (0x00000003 if on else 0))
 
 
 def log(msg: str) -> None:

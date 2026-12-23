@@ -210,6 +210,8 @@ def main() -> None:
     parser.add_argument("--booth", action="store_true", help="large fonts for a science-fair booth")
     parser.add_argument("--disorder-mode", action="store_true", help="the original spreading-disorder explorer")
     parser.add_argument("--care", default=str(ROOT / "configs" / "care.yaml"))
+    parser.add_argument("--model", default=None,
+                        help="AI Help Predictor file to load (default: data/processed/help_model.joblib)")
     args = parser.parse_args()
 
     os.chdir(ROOT)  # config paths (e.g. data/processed/hcp_brain.npz) are relative to the project
@@ -221,7 +223,10 @@ def main() -> None:
         page = viewer_html(viewer_payload(base, results, summary, interactive=True))
         how = "Click an area on either hemisphere, then 'Start disorder here'."
     else:
-        service = CareService(base, load_config(args.care))
+        if args.model:
+            service = CareService(base, load_config(args.care), model_file=Path(args.model))
+        else:
+            service = CareService(base, load_config(args.care))
         print("AI model:", "loaded" if service.predictor else "not trained yet (pathway tracer only)", flush=True)
         print("Preparing the first patient (motor stroke, left 6d) ...", flush=True)
         payload = service.simulate(preset="left_6d_stroke")
